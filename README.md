@@ -1,5 +1,3 @@
-## 📋 Overview
-
 A blockchain-based procurement platform built on Stacks that brings transparency and accountability to government contracting processes. Track tenders, bids, and contract execution with complete visibility and immutable audit trails.
 
 ## ✨ Key Features
@@ -149,3 +147,13 @@ Contributions welcome! Please read our contributing guidelines and submit pull r
 ---
 
 *Built with ❤️ for transparent governance*
+
+### Withdrawing a Bid
+
+```clarity
+(contract-call? .transparent-public-procurement-system withdraw-bid 
+  u1  ;; bid-id
+)
+```
+
+This allows bidders to withdraw their submitted bids before they are accepted, providing flexibility in the bidding process.

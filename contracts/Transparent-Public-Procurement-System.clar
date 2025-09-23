@@ -136,6 +136,15 @@
   )
 )
 
+(define-public (withdraw-bid (bid-id uint))
+  (let ((bid-data (unwrap! (map-get? bids bid-id) err-not-found)))
+    (asserts! (is-eq (get bidder bid-data) tx-sender) err-unauthorized)
+    (asserts! (is-eq (get status bid-data) "submitted") err-invalid-status)
+    (map-set bids bid-id (merge bid-data { status: "withdrawn" }))
+    (ok true)
+  )
+)
+
 (define-public (accept-bid (contract-id uint) (bid-id uint))
   (let (
     (contract-data (unwrap! (map-get? contracts contract-id) err-not-found))
