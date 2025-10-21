@@ -10,6 +10,7 @@
 (define-constant err-dispute-exists (err u108))
 (define-constant err-dispute-active (err u109))
 (define-constant err-not-arbitrator (err u110))
+(define-constant err-insufficient-deposit (err u111))
 
 (define-data-var next-contract-id uint u1)
 (define-data-var next-bid-id uint u1)
@@ -85,6 +86,15 @@
   }
 )
 
+(define-map bid-deposits
+  uint
+  {
+    bidder: principal,
+    amount: uint,
+    refunded: bool
+  }
+)
+
 (define-public (create-contract (title (string-ascii 256)) (description (string-ascii 1024)) (budget uint) (deadline uint))
   (let ((contract-id (var-get next-contract-id)))
     (map-set contracts
@@ -116,10 +126,12 @@
   (let (
     (contract-data (unwrap! (map-get? contracts contract-id) err-not-found))
     (bid-id (var-get next-bid-id))
+    (deposit-amount (/ amount u10))
   )
     (asserts! (is-eq (get status contract-data) "open") err-contract-closed)
     (asserts! (< stacks-block-height (get deadline contract-data)) err-deadline-passed)
     (asserts! (>= amount u1) err-insufficient-funds)
+    (try! (stx-transfer? deposit-amount tx-sender (as-contract tx-sender)))
     (map-set bids
       bid-id
       {
@@ -131,16 +143,30 @@
         status: "submitted"
       }
     )
+    (map-set bid-deposits
+      bid-id
+      {
+        bidder: tx-sender,
+        amount: deposit-amount,
+        refunded: false
+      }
+    )
     (var-set next-bid-id (+ bid-id u1))
     (ok bid-id)
   )
 )
 
 (define-public (withdraw-bid (bid-id uint))
-  (let ((bid-data (unwrap! (map-get? bids bid-id) err-not-found)))
+  (let (
+    (bid-data (unwrap! (map-get? bids bid-id) err-not-found))
+    (deposit-data (unwrap! (map-get? bid-deposits bid-id) err-not-found))
+  )
     (asserts! (is-eq (get bidder bid-data) tx-sender) err-unauthorized)
     (asserts! (is-eq (get status bid-data) "submitted") err-invalid-status)
+    (asserts! (is-eq (get refunded deposit-data) false) err-invalid-status)
+    (try! (as-contract (stx-transfer? (get amount deposit-data) tx-sender tx-sender)))
     (map-set bids bid-id (merge bid-data { status: "withdrawn" }))
+    (map-set bid-deposits bid-id (merge deposit-data { refunded: true }))
     (ok true)
   )
 )
@@ -149,10 +175,12 @@
   (let (
     (contract-data (unwrap! (map-get? contracts contract-id) err-not-found))
     (bid-data (unwrap! (map-get? bids bid-id) err-not-found))
+    (deposit-data (unwrap! (map-get? bid-deposits bid-id) err-not-found))
   )
     (asserts! (is-eq (get creator contract-data) tx-sender) err-unauthorized)
     (asserts! (is-eq (get status contract-data) "open") err-invalid-status)
     (asserts! (is-eq (get contract-id bid-data) contract-id) err-not-found)
+    (try! (as-contract (stx-transfer? (get amount deposit-data) tx-sender (get bidder bid-data))))
     (map-set contracts
       contract-id
       (merge contract-data {
@@ -165,6 +193,7 @@
       bid-id
       (merge bid-data { status: "accepted" })
     )
+    (map-set bid-deposits bid-id (merge deposit-data { refunded: true }))
     (ok true)
   )
 )
@@ -359,4 +388,8 @@
 
 (define-read-only (get-next-dispute-id)
   (var-get next-dispute-id)
+)
+
+(define-read-only (get-bid-deposit (bid-id uint))
+  (map-get? bid-deposits bid-id)
 )

@@ -157,3 +157,44 @@ Contributions welcome! Please read our contributing guidelines and submit pull r
 ```
 
 This allows bidders to withdraw their submitted bids before they are accepted, providing flexibility in the bidding process.
+
+### Bid Deposit System
+
+```clarity
+(contract-call? .transparent-public-procurement-system submit-bid
+  u1        ;; contract-id
+  u800000   ;; bid amount
+  "We propose to complete this project using modern techniques..."
+)
+```
+
+This feature requires bidders to deposit 10% of their bid amount as collateral, enhancing bid credibility and preventing frivolous submissions.
+
+### Withdrawing a Bid with Deposit Refund
+
+```clarity
+(contract-call? .transparent-public-procurement-system withdraw-bid
+  u1  ;; bid-id
+)
+```
+
+Bidders can withdraw their bids before acceptance and receive a full refund of their deposit.
+
+### Accepting a Bid with Deposit Return
+
+```clarity
+(contract-call? .transparent-public-procurement-system accept-bid
+  u1  ;; contract-id
+  u1  ;; bid-id
+)
+```
+
+When a bid is accepted, the winning bidder receives their deposit back as part of the contract award.
+
+### Get Bid Deposit Information
+
+```clarity
+(contract-call? .transparent-public-procurement-system get-bid-deposit u1)
+```
+
+Query the deposit details for any bid, including amount and refund status.
