@@ -197,4 +197,13 @@ When a bid is accepted, the winning bidder receives their deposit back as part o
 (contract-call? .transparent-public-procurement-system get-bid-deposit u1)
 ```
 
+### Cancelling a Contract
+
+```clarity
+(contract-call? .transparent-public-procurement-system cancel-contract
+  u1  ;; contract-id
+)
+```
+
+This feature allows contract creators to cancel open contracts before any bids are accepted, providing flexibility in project management and preventing unnecessary bidding on cancelled projects.
 Query the deposit details for any bid, including amount and refund status.

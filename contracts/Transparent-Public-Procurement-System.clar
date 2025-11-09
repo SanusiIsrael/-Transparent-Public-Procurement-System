@@ -393,3 +393,15 @@
 (define-read-only (get-bid-deposit (bid-id uint))
   (map-get? bid-deposits bid-id)
 )
+
+(define-public (cancel-contract (contract-id uint))
+  (let (
+    (contract-data (unwrap! (map-get? contracts contract-id) err-not-found))
+    (next-bid-id-var (var-get next-bid-id))
+  )
+    (asserts! (is-eq (get creator contract-data) tx-sender) err-unauthorized)
+    (asserts! (is-eq (get status contract-data) "open") err-invalid-status)
+    (map-set contracts contract-id (merge contract-data { status: "cancelled" }))
+    (ok true)
+  )
+)
