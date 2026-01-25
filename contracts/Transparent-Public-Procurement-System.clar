@@ -95,6 +95,11 @@
   }
 )
 
+(define-map contract-blacklists
+  { contract-id: uint, bidder: principal }
+  bool
+)
+
 (define-public (create-contract (title (string-ascii 256)) (description (string-ascii 1024)) (budget uint) (deadline uint))
   (let ((contract-id (var-get next-contract-id)))
     (map-set contracts
@@ -131,6 +136,7 @@
     (asserts! (is-eq (get status contract-data) "open") err-contract-closed)
     (asserts! (< stacks-block-height (get deadline contract-data)) err-deadline-passed)
     (asserts! (>= amount u1) err-insufficient-funds)
+    (asserts! (is-none (map-get? contract-blacklists { contract-id: contract-id, bidder: tx-sender })) err-unauthorized)
     (try! (stx-transfer? deposit-amount tx-sender (as-contract tx-sender)))
     (map-set bids
       bid-id
@@ -402,6 +408,22 @@
     (asserts! (is-eq (get creator contract-data) tx-sender) err-unauthorized)
     (asserts! (is-eq (get status contract-data) "open") err-invalid-status)
     (map-set contracts contract-id (merge contract-data { status: "cancelled" }))
+    (ok true)
+  )
+)
+
+(define-public (add-to-blacklist (contract-id uint) (bidder principal))
+  (let ((contract-data (unwrap! (map-get? contracts contract-id) err-not-found)))
+    (asserts! (is-eq (get creator contract-data) tx-sender) err-unauthorized)
+    (map-set contract-blacklists { contract-id: contract-id, bidder: bidder } true)
+    (ok true)
+  )
+)
+
+(define-public (remove-from-blacklist (contract-id uint) (bidder principal))
+  (let ((contract-data (unwrap! (map-get? contracts contract-id) err-not-found)))
+    (asserts! (is-eq (get creator contract-data) tx-sender) err-unauthorized)
+    (map-delete contract-blacklists { contract-id: contract-id, bidder: bidder })
     (ok true)
   )
 )

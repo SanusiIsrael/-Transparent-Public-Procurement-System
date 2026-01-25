@@ -7,6 +7,7 @@ A blockchain-based procurement platform built on Stacks that brings transparency
 - 💰 **Milestone Payments**: Automated payments triggered by milestone completion
 - ⭐ **Contractor Ratings**: Performance-based rating system for contractors
 - 🔍 **Immutable Audit Trail**: Complete history stored on Bitcoin via Stacks
+- 🚫 **Contractor Blacklist**: Contract creators can blacklist unreliable bidders to enhance security
 
 ## 🚀 Usage
 
@@ -127,6 +128,7 @@ clarinet deploy --testnet
 - ✅ Milestone completion verification
 - ✅ Payment amount validation
 - ✅ Authorization checks for all critical functions
+- ✅ Blacklist enforcement for bids
 
 ## 🌟 Benefits
 
@@ -135,6 +137,7 @@ clarinet deploy --testnet
 - **💎 Quality Assurance**: Contractor rating system promotes excellence
 - **🏦 Financial Transparency**: All payments are publicly auditable
 - **📜 Legal Compliance**: Immutable records provide legal evidence
+- **🚫 Fraud Prevention**: Blacklist system blocks known unreliable bidders
 
 ## 📄 License
 
@@ -207,3 +210,23 @@ When a bid is accepted, the winning bidder receives their deposit back as part o
 
 This feature allows contract creators to cancel open contracts before any bids are accepted, providing flexibility in project management and preventing unnecessary bidding on cancelled projects.
 Query the deposit details for any bid, including amount and refund status.
+
+### Managing Contractor Blacklist
+
+```clarity
+(contract-call? .transparent-public-procurement-system add-to-blacklist
+  u1  ;; contract-id
+  'SP1234...  ;; bidder principal
+)
+```
+
+This allows contract creators to prevent specific principals from bidding on their contracts, enhancing security by blocking potentially unreliable bidders.
+
+```clarity
+(contract-call? .transparent-public-procurement-system remove-from-blacklist
+  u1  ;; contract-id
+  'SP1234...  ;; bidder principal
+)
+```
+
+This removes a principal from the blacklist, allowing them to bid again if circumstances change.
